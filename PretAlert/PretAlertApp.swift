@@ -1,0 +1,53 @@
+import SwiftUI
+
+@main
+struct PretAlertApp: App {
+    var body: some Scene {
+        WindowGroup { Radacina() }
+    }
+}
+
+/// Starea de navigare comună: tab-ul curent și pagina pretalert.ro de deschis în „Acasă”.
+/// Argumentele de lansare (`-tab magazine`, `-deschide <url>`) ajung în UserDefaults — folosite la capturile din CI.
+@MainActor final class Navigare: ObservableObject {
+    @Published var tab: String = UserDefaults.standard.string(forKey: "tab") ?? "acasa"
+    @Published var siteURL: URL? = nil
+
+    func deschideSite(_ s: String?) {
+        guard let s, let u = URL(string: s) else { return }
+        siteURL = u
+        tab = "acasa"
+    }
+}
+
+struct Radacina: View {
+    @StateObject private var nav = Navigare()
+
+    var body: some View {
+        TabView(selection: $nav.tab) {
+            SiteTab()
+                .tabItem { Label("Acasă", systemImage: "house") }.tag("acasa")
+            MagazineView()
+                .tabItem { Label("Magazine", systemImage: "bag") }.tag("magazine")
+            ScannerView()
+                .tabItem { Label("Scanează", systemImage: "barcode.viewfinder") }.tag("scaneaza")
+        }
+        .tint(Color(hex: "#F97316"))
+        .environmentObject(nav)
+    }
+}
+
+extension Color {
+    init(hex: String?) {
+        var s = (hex ?? "#F97316").trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        let v = UInt64(s, radix: 16) ?? 0xF97316
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}
+
+/// Pagină pretalert.ro deschisă peste ecranul curent (alertă, istoric complet).
+struct PaginaPA: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}

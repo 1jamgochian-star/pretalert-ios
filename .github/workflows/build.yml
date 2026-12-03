@@ -1,0 +1,49 @@
+name: build-simulator
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  sim:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+      - name: Build (simulator, fără semnare)
+        run: |
+          xcodebuild -project PretAlert.xcodeproj -scheme PretAlert -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*PretAlert/|BUILD" || true
+          test -d build/Build/Products/Debug-iphonesimulator/PretAlert.app
+      - name: Simulator + capturi
+        run: |
+          DEV=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro Max' not in x['name']]
+          print(c[-1]['udid'])")
+          echo "device $DEV"
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/PretAlert.app
+          mkdir -p capturi
+          shot() { sleep "$2"; xcrun simctl io "$DEV" screenshot "capturi/$1.png"; xcrun simctl terminate "$DEV" ro.pretalert.app || true; }
+          xcrun simctl launch "$DEV" ro.pretalert.app -tab acasa;      shot 1_acasa 15
+          xcrun simctl launch "$DEV" ro.pretalert.app -tab magazine;   shot 2_magazine 10
+          xcrun simctl launch "$DEV" ro.pretalert.app -tab magazine -panouDeschis YES \
+            -deschide "https://altex.ro/laptop-asus-zenbook-s-16-oled-um5606ga-sr629x-amd-ryzen-ai-9-465-pana-la-5ghz-16-3k-touch-24gb-ssd-1tb-amd-radeon-880m-graphics-windows-11-pro-scandinavian-white/cpd/UM5606GASR629X/"
+          shot 3_produs_altex 25
+          xcrun simctl launch "$DEV" ro.pretalert.app -tab scaneaza;   shot 4_scaneaza 6
+          ls -la capturi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturi
+          path: |
+            capturi
+            build.log
