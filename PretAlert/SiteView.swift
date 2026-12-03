@@ -5,7 +5,7 @@ struct SiteTab: View {
     @EnvironmentObject var nav: Navigare
 
     var body: some View {
-        SiteWeb(url: nav.siteURL ?? URL(string: API.site + "/?din=ios")!)
+        SiteWeb(url: nav.siteURL ?? URL(string: API.site + "/?source=ios")!)
     }
 }
 
@@ -22,7 +22,8 @@ struct SiteWeb: UIViewRepresentable {
         cfg.applicationNameForUserAgent = "Mobile/15E148 Safari/604.1 PretAlertiOS/1.0"
         // Google nu permite autentificarea în WebView (eroare disallowed_useragent). Până la versiunea cu
         // „Sign in with Apple” + Google prin ASWebAuthenticationSession, în aplicație rămâne contul cu email.
-        let css = "a[href*='/login/google']{display:none!important}"
+        // + bara de jos a site-ului: aplicația are deja taburile native (altfel apar două bare)
+        let css = "a[href*='/login/google'],.mobile-nav{display:none!important}"
         let js = "(function(){var s=document.createElement('style');s.textContent=\"\(css)\";document.documentElement.appendChild(s);})();"
         cfg.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         let w = WKWebView(frame: .zero, configuration: cfg)
@@ -34,7 +35,14 @@ struct SiteWeb: UIViewRepresentable {
         w.scrollView.refreshControl = rc
         context.coordinator.web = w
         context.coordinator.ultim = url
-        w.load(URLRequest(url: url))
+        // cookie-ul aplicației ÎNAINTE de prima cerere (regula geo Cloudflare îl caută; serverul îl pune și el la ?source=ios)
+        let props: [HTTPCookiePropertyKey: Any] = [.name: "pa_app", .value: "1", .domain: ".pretalert.ro", .path: "/",
+                                                   .secure: "TRUE", .expires: Date().addingTimeInterval(365 * 86400)]
+        if let c = HTTPCookie(properties: props) {
+            cfg.websiteDataStore.httpCookieStore.setCookie(c) { w.load(URLRequest(url: url)) }
+        } else {
+            w.load(URLRequest(url: url))
+        }
         return w
     }
 

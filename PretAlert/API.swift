@@ -10,6 +10,8 @@ enum API {
         var r = URLRequest(url: c.url!, timeoutInterval: 15)
         r.httpShouldHandleCookies = false
         r.setValue("ios", forHTTPHeaderField: "X-PA-App")
+        // Regula geo din Cloudflare lasă aplicațiile să treacă după cookie-ul pa_app=1 (recenzorii Apple sunt în afara UE)
+        r.setValue("pa_app=1", forHTTPHeaderField: "Cookie")
         let (d, resp) = try await URLSession.shared.data(for: r)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return d
