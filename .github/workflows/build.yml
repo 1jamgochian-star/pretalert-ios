@@ -2,6 +2,11 @@ name: build-simulator
 on:
   push:
   workflow_dispatch:
+    inputs:
+      store:
+        description: "Capturi App Store (iPhone Pro Max 6,9 inch, fără banner cookies)"
+        type: boolean
+        default: false
 
 jobs:
   sim:
@@ -25,12 +30,15 @@ jobs:
           DEV=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']
-          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro Max' not in x['name']]
+          pm='${{ inputs.store }}'=='true'
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and (('Pro Max' in x['name'])==pm)]
           print(c[-1]['udid'])")
           echo "device $DEV"
           xcrun simctl boot "$DEV"
           xcrun simctl bootstatus "$DEV" -b
           xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/PretAlert.app
+          xcrun simctl status_bar "$DEV" override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl spawn "$DEV" defaults write ro.pretalert.app capturi -bool YES
           mkdir -p capturi
           shot() { sleep "$2"; xcrun simctl io "$DEV" screenshot "capturi/$1.png"; xcrun simctl terminate "$DEV" ro.pretalert.app || true; }
           xcrun simctl launch "$DEV" ro.pretalert.app -tab acasa;      shot 1_acasa 15
@@ -39,6 +47,9 @@ jobs:
             -deschide "https://altex.ro/laptop-asus-zenbook-s-16-oled-um5606ga-sr629x-amd-ryzen-ai-9-465-pana-la-5ghz-16-3k-touch-24gb-ssd-1tb-amd-radeon-880m-graphics-windows-11-pro-scandinavian-white/cpd/UM5606GASR629X/"
           shot 3_produs_altex 25
           xcrun simctl launch "$DEV" ro.pretalert.app -tab scaneaza;   shot 4_scaneaza 6
+          xcrun simctl launch "$DEV" ro.pretalert.app -tab acasa -site "https://pretalert.ro/auth?tab=login"; shot 5_cont 12
+          xcrun simctl launch "$DEV" ro.pretalert.app -tab acasa -site "https://pretalert.ro/scaderi?source=ios"; shot 6_scaderi 15
+          sips -g pixelWidth -g pixelHeight capturi/1_acasa.png
           ls -la capturi
       - uses: actions/upload-artifact@v4
         if: always()

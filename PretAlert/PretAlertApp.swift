@@ -11,7 +11,7 @@ struct PretAlertApp: App {
 /// Argumentele de lansare (`-tab magazine`, `-deschide <url>`) ajung în UserDefaults — folosite la capturile din CI.
 @MainActor final class Navigare: ObservableObject {
     @Published var tab: String = UserDefaults.standard.string(forKey: "tab") ?? "acasa"
-    @Published var siteURL: URL? = nil
+    @Published var siteURL: URL? = UserDefaults.standard.string(forKey: "site").flatMap { URL(string: $0) }
 
     func deschideSite(_ s: String?) {
         guard let s, let u = URL(string: s) else { return }

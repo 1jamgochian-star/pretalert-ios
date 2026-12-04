@@ -6,6 +6,7 @@ struct SiteTab: View {
 
     var body: some View {
         SiteWeb(url: nav.siteURL ?? URL(string: API.site + "/?source=ios")!)
+            .background(Color(red: 0.04, green: 0.05, blue: 0.10).ignoresSafeArea(edges: .top))  // fundalul site-ului sub ceas
     }
 }
 
@@ -20,12 +21,26 @@ struct SiteWeb: UIViewRepresentable {
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .default()
         cfg.applicationNameForUserAgent = "Mobile/15E148 Safari/604.1 PretAlertiOS/1.0"
-        // Google nu permite autentificarea în WebView (eroare disallowed_useragent). Până la versiunea cu
-        // „Sign in with Apple” + Google prin ASWebAuthenticationSession, în aplicație rămâne contul cu email.
-        // + bara de jos a site-ului: aplicația are deja taburile native (altfel apar două bare)
-        let css = "a[href*='/login/google'],.mobile-nav{display:none!important}"
-        let js = "(function(){var s=document.createElement('style');s.textContent=\"\(css)\";document.documentElement.appendChild(s);})();"
+        // bara de jos a site-ului: aplicația are deja taburile native (altfel apar două bare)
+        // + secțiunea 18+ (aceeași regulă ca în aplicația Android: clasa `ascuns-in-app` a site-ului)
+        let css = ".mobile-nav,.ascuns-in-app{display:none!important}.aratat-in-app{display:block!important}"
+        // „Continuă cu Apple” deasupra oricărui buton Google (ghidul App Store 4.8: login terț ⇒ și Apple);
+        // click-ul pe Google e preluat nativ în decidePolicyFor (Google refuză logarea din WKWebView).
+        let js = """
+        (function(){var s=document.createElement('style');s.textContent="\(css)";document.documentElement.appendChild(s);
+        document.querySelectorAll("a[href*='/login/google']").forEach(function(a){if(a.dataset.paApple)return;a.dataset.paApple=1;
+        var b=document.createElement('a');b.href='#';b.className=a.className;b.textContent='\u{F8FF} Continuă cu Apple';
+        b.style.cssText='background:#000;color:#fff;border:1px solid #000;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:6px';
+        b.addEventListener('click',function(e){e.preventDefault();window.webkit.messageHandlers.pa.postMessage('apple');});
+        a.parentNode.insertBefore(b,a);});})();
+        """
         cfg.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        cfg.userContentController.add(context.coordinator, name: "pa")
+        if UserDefaults.standard.bool(forKey: "capturi") {   // doar pentru capturile App Store (fără bannerul de cookies)
+            cfg.userContentController.addUserScript(WKUserScript(
+                source: "try{localStorage.setItem('cookieConsent','rejected')}catch(e){}",
+                injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.allowsBackForwardNavigationGestures = true
         w.navigationDelegate = context.coordinator
@@ -53,9 +68,14 @@ struct SiteWeb: UIViewRepresentable {
         }
     }
 
-    @MainActor final class C: NSObject, WKNavigationDelegate, WKUIDelegate {
+    @MainActor final class C: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         var ultim: URL?
         weak var web: WKWebView?
+
+        func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+            guard (m.body as? String) == "apple" else { return }
+            Autentificare.shared.apple { [weak self] r in self?.web?.load(r) }
+        }
 
         @objc func reincarca(_ rc: UIRefreshControl) {
             web?.reload()
@@ -68,6 +88,13 @@ struct SiteWeb: UIViewRepresentable {
             let schema = u.scheme ?? ""
             if !["http", "https", "about", "blob", "data"].contains(schema) {
                 UIApplication.shared.open(u)          // mailto:, tel:, itms-apps: …
+                return decisionHandler(.cancel)
+            }
+            if u.host?.hasSuffix("pretalert.ro") == true, u.path == "/adulti" || u.path.hasPrefix("/adulti/") {
+                return decisionHandler(.cancel)   // conținut 18+: nu în aplicația iPhone (rating 4+)
+            }
+            if u.host?.hasSuffix("pretalert.ro") == true, u.path == "/login/google" {
+                Autentificare.shared.google { [weak self] r in self?.web?.load(r) }
                 return decisionHandler(.cancel)
             }
             decisionHandler(.allow)
