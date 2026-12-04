@@ -59,6 +59,8 @@ iPhone 6,9" (1320×2868): workflow `build-simulator` cu `store: true` → artefa
   - Contact Info → **Email Address** — Linked to user · App Functionality (cont, alerte de preț).
   - Contact Info → **Name** — Linked · App Functionality (doar dacă îl dă Sign in with Apple).
   - Identifiers → **User ID** — Linked · App Functionality.
+  - User Content → **Browsing History** — Not linked · App Functionality (URL-ul produsului din browserul de magazine → /api/ext/lookup).
+  - User Content → **Search History** — Not linked · App Functionality + Analytics.
   - Usage Data → **Product Interaction** — Not linked · Analytics.
 - Camera: imaginea se procesează pe telefon (VisionKit), nu se trimite ⇒ nu se declară.
 
