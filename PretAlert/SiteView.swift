@@ -54,17 +54,25 @@ struct SiteWeb: UIViewRepresentable {
         let props: [HTTPCookiePropertyKey: Any] = [.name: "pa_app", .value: "1", .domain: ".pretalert.ro", .path: "/",
                                                    .secure: "TRUE", .expires: Date().addingTimeInterval(365 * 86400)]
         if let c = HTTPCookie(properties: props) {
-            cfg.websiteDataStore.httpCookieStore.setCookie(c) { w.load(URLRequest(url: url)) }
+            cfg.websiteDataStore.httpCookieStore.setCookie(c) { w.load(SiteWeb.cerere(url)) }
         } else {
-            w.load(URLRequest(url: url))
+            w.load(SiteWeb.cerere(url))
         }
         return w
+    }
+
+    /// Încărcările pornite de aplicație (lansare, „Istoric complet”, alertă) au referer pretalert.ro, ca un click pe
+    /// site: regula nginx $strain_nou (vizitator din afara RO, fără referer ⇒ Turnstile) prindea recenzorii Apple.
+    static func cerere(_ u: URL) -> URLRequest {
+        var r = URLRequest(url: u)
+        if u.host?.hasSuffix("pretalert.ro") == true { r.setValue(API.site + "/?source=ios", forHTTPHeaderField: "Referer") }
+        return r
     }
 
     func updateUIView(_ w: WKWebView, context: Context) {
         if context.coordinator.ultim != url {
             context.coordinator.ultim = url
-            w.load(URLRequest(url: url))
+            w.load(SiteWeb.cerere(url))
         }
     }
 
