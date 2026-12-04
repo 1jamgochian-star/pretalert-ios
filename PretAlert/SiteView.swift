@@ -98,6 +98,10 @@ struct SiteWeb: UIViewRepresentable {
                 UIApplication.shared.open(u)          // mailto:, tel:, itms-apps: …
                 return decisionHandler(.cancel)
             }
+            if Domenii.spreSafari(a), let u = a.request.url {
+                UIApplication.shared.open(u)
+                return decisionHandler(.cancel)
+            }
             if u.host?.hasSuffix("pretalert.ro") == true, u.path == "/adulti" || u.path.hasPrefix("/adulti/") {
                 return decisionHandler(.cancel)   // conținut 18+: nu în aplicația iPhone (rating 4+)
             }
@@ -111,7 +115,7 @@ struct SiteWeb: UIViewRepresentable {
         // target=_blank: îl deschidem în aceeași pagină
         func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction,
                      windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let u = a.request.url { w.load(URLRequest(url: u)) }
+            if let u = a.request.url { if Domenii.permis(u) { w.load(URLRequest(url: u)) } else { UIApplication.shared.open(u) } }
             return nil
         }
     }

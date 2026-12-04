@@ -1,4 +1,5 @@
 import Foundation
+import WebKit
 
 /// Aceleași endpointuri ca aplicația Android (/api/app/magazine, /api/ext/lookup). Fără cookie: cererile de date nu țin de cont.
 enum API {
@@ -44,6 +45,28 @@ enum API {
 }
 
 struct ListaMagazine: Decodable { let magazine: [Magazin] }
+
+/// Navigarea în aplicație e limitată (App Store: „unrestricted web access” = No ⇒ rating 4+): un link APĂSAT spre un
+/// domeniu care nu e pretalert.ro, un magazin din listă sau o rețea de afiliere se deschide în Safari.
+/// Redirecționările (plată, 3-D Secure, login la magazin) rămân în aplicație — nu sunt navigare liberă.
+enum Domenii {
+    static let extra = ["pretalert.ro", "2performant.com", "profitshare.ro", "l.profitshare.ro"]
+    static var permise: [String] {
+        let d = UserDefaults.standard.data(forKey: "magazine_cache")
+            .flatMap { try? JSONDecoder().decode(ListaMagazine.self, from: $0) }?.magazine ?? Magazin.rezerva
+        return extra + d.flatMap { $0.domenii }
+    }
+    static func permis(_ u: URL) -> Bool {
+        guard let h = u.host?.lowercased() else { return true }
+        return permise.contains { h == $0 || h.hasSuffix("." + $0) }
+    }
+    /// true = deschide în Safari (link apăsat de om, în pagina principală, spre un domeniu nepermis)
+    static func spreSafari(_ a: WKNavigationAction) -> Bool {
+        guard a.navigationType == .linkActivated, a.targetFrame?.isMainFrame ?? true, let u = a.request.url,
+              ["http", "https"].contains(u.scheme ?? "") else { return false }
+        return !permis(u)
+    }
+}
 
 struct Magazin: Decodable, Identifiable, Hashable {
     let nume: String

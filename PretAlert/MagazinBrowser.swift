@@ -146,12 +146,16 @@ struct BrowserWeb: UIViewRepresentable {
                 UIApplication.shared.open(u)
                 return decisionHandler(.cancel)
             }
+            if Domenii.spreSafari(a), let u = a.request.url {
+                UIApplication.shared.open(u)
+                return decisionHandler(.cancel)
+            }
             decisionHandler(.allow)
         }
 
         func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction,
                      windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let u = a.request.url { w.load(URLRequest(url: u)) }
+            if let u = a.request.url { if Domenii.permis(u) { w.load(URLRequest(url: u)) } else { UIApplication.shared.open(u) } }
             return nil
         }
     }
