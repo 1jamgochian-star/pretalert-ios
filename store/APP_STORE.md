@@ -50,7 +50,8 @@ comparator,pret,preturi,reduceri,oferte,istoric,alerta,scaderi,cod de bare,magaz
 ## Capturi
 iPhone 6,9" (1320×2868): workflow `build-simulator` cu `store: true` → artefactul „capturi”. Ordinea:
 1. `3_produs_altex` — panoul de preț pe pagina magazinului (funcția nativă, cea mai puternică)
-2. `1_acasa` · 3. `6_scaderi` · 4. `2_magazine` · 5. `4_scaneaza` · 6. `5_cont`
+2. `1_acasa` · 3. `6_scaderi` · 4. `2_magazine` · 5. `5_cont`
+(`4_scaneaza` NU: simulatorul n-are cameră și arată „Camera nu e disponibilă”.)
 
 ## App Privacy (nutrition label)
 - Tracking: **No** (fără IDFA, fără SDK-uri de reclame; Ahrefs Analytics pe site e fără cookie-uri).

@@ -113,6 +113,12 @@ struct BrowserWeb: UIViewRepresentable {
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .default()
         cfg.applicationNameForUserAgent = "Mobile/15E148 Safari/604.1"
+        if UserDefaults.standard.bool(forKey: "capturi") {   // doar capturile App Store din CI: închide fereastra de cookies
+            cfg.userContentController.addUserScript(WKUserScript(source: """
+            setTimeout(function(){var b=[].slice.call(document.querySelectorAll('button,a')).find(function(e){
+            return /^\\s*accept/i.test(e.textContent||'')});if(b)b.click();},4000);
+            """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.allowsBackForwardNavigationGestures = true
         w.navigationDelegate = context.coordinator
