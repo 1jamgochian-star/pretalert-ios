@@ -39,6 +39,7 @@ jobs:
           xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/PretAlert.app
           xcrun simctl status_bar "$DEV" override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100 || true
           xcrun simctl spawn "$DEV" defaults write ro.pretalert.app capturi -bool YES
+          sleep 45   # notificările de sistem de după boot („Ready for Apple Intelligence”) apăreau peste captura 3
           mkdir -p capturi
           shot() { sleep "$2"; xcrun simctl io "$DEV" screenshot "capturi/$1.png"; xcrun simctl terminate "$DEV" ro.pretalert.app || true; }
           xcrun simctl launch "$DEV" ro.pretalert.app -tab acasa;      shot 1_acasa 15
