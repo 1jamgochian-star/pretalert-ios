@@ -1,6 +1,8 @@
 name: release-testflight
-# Build semnat + urcare în App Store Connect (TestFlight). Fără Mac: semnare automată prin cheia App Store Connect API.
-# Secrete necesare: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (conținutul fișierului .p8), APPLE_TEAM_ID.
+# Build semnat + urcare în App Store Connect (TestFlight), fără Mac.
+# Semnare MANUALĂ de distribuție (semnarea automată cerea un profil de dezvoltare ⇒ „team has no devices”).
+# Secrete: DIST_P12 + DIST_P12_PASS (certificat Apple Distribution), PROFIL_B64 (profil App Store „PretAlert AppStore”),
+#          APPLE_TEAM_ID; ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8 = cheia App Store Connect API pentru urcare.
 on:
   workflow_dispatch:
 
@@ -10,28 +12,43 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Cheie API
+      - name: Certificat, profil, cheie API
         env:
+          P12: ${{ secrets.DIST_P12 }}
+          P12_PASS: ${{ secrets.DIST_P12_PASS }}
+          PROFIL: ${{ secrets.PROFIL_B64 }}
           P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
+          KC="$RUNNER_TEMP/semnare.keychain-db"
+          KP=$(openssl rand -hex 12)
+          security create-keychain -p "$KP" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASS" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFIL" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/pretalert.mobileprovision
           mkdir -p ~/private_keys
           printf '%s' "$P8" > ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
           brew install xcodegen
           xcodegen generate
       - name: Arhivă semnată
         run: |
+          KC="$RUNNER_TEMP/semnare.keychain-db"
           xcodebuild -project PretAlert.xcodeproj -scheme PretAlert -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/PretAlert.xcarchive \
-            DEVELOPMENT_TEAM=${{ secrets.APPLE_TEAM_ID }} CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM=${{ secrets.APPLE_TEAM_ID }} CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="PretAlert AppStore" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KC" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 \
-            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
-            -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} \
             archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE" || true
           test -d build/PretAlert.xcarchive
       - name: Export + urcare în App Store Connect
         run: |
+          KC="$RUNNER_TEMP/semnare.keychain-db"
           cat > ExportOptions.plist <<PL
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -39,20 +56,24 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>${{ secrets.APPLE_TEAM_ID }}</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>ro.pretalert.app</key><string>PretAlert AppStore</string></dict>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PL
           xcodebuild -exportArchive -archivePath build/PretAlert.xcarchive \
             -exportOptionsPlist ExportOptions.plist -exportPath build/export \
-            -allowProvisioningUpdates \
             -authenticationKeyPath ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 \
             -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
-            -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} 2>&1 | tee export.log | tail -20
+            -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} 2>&1 | tee export.log | tail -25
           grep -q "EXPORT SUCCEEDED\|Upload succeeded\|Uploaded" export.log
-      - name: Șterge cheia
+      - name: Curățenie
         if: always()
-        run: rm -rf ~/private_keys
+        run: |
+          KC="$RUNNER_TEMP/semnare.keychain-db"
+          rm -rf ~/private_keys "$RUNNER_TEMP/dist.p12"
+          security delete-keychain "$KC" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
