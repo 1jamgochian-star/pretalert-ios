@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct PretAlertApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate   // 12-07: notificări push (Notificari.swift)
+
     var body: some Scene {
         WindowGroup { Radacina() }
     }
@@ -57,6 +59,7 @@ struct Radacina: View {
         }
         .tint(Color(hex: "#F97316"))
         .environmentObject(nav)
+        .onAppear { Notificari.shared.deschide = { [weak nav] u in nav?.deschideSite(u) } }   // atingerea unei notificări
     }
 }
 

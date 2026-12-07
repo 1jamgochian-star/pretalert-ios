@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import Combine
 
 struct SiteTab: View {
     @EnvironmentObject var nav: Navigare
@@ -87,8 +88,51 @@ struct SiteWeb: UIViewRepresentable {
         weak var web: WKWebView?
 
         func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
-            guard (m.body as? String) == "apple" else { return }
-            Autentificare.shared.apple { [weak self] r in self?.web?.load(r) }
+            switch m.body as? String {
+            case "apple":
+                Autentificare.shared.apple { [weak self] r in self?.web?.load(r) }
+            // 12-07: notificări push — push.js întreabă starea / cere permisiunea (Notificari.swift)
+            case "push-stare":
+                Notificari.shared.stare { [weak self] v in self?.raspunsPush(v) }
+            case "push":
+                Notificari.shared.cere { [weak self] v in self?.raspunsPush(v) }
+            default:
+                break
+            }
+        }
+
+        var abonament: AnyCancellable?
+        var ultimaCale = ""
+        static var ultimaTrimitere = Date.distantPast
+
+        override init() {
+            super.init()
+            // tokenul vine asincron după permisiune ⇒ îl trimitem imediat ce apare (legat de contul din pagină)
+            abonament = Notificari.shared.$token.compactMap { $0 }.removeDuplicates()
+                .sink { [weak self] _ in self?.trimiteToken(forta: true) }
+        }
+
+        private func raspunsPush(_ v: String) {
+            web?.evaluateJavaScript("window.paIOSPushStare && window.paIOSPushStare('\(v)')", completionHandler: nil)
+        }
+
+        /// Trimite tokenul APNs la /api/push/ios-token din pagină (cookie-ul de sesiune ⇒ legat de cont).
+        /// Cel mult o dată pe minut, dar imediat după login (pagina de dinainte era /auth, /login sau /cont).
+        private func trimiteToken(forta: Bool) {
+            guard let w = web, let t = Notificari.shared.token,
+                  w.url?.host?.hasSuffix("pretalert.ro") == true else { return }
+            if !forta && Date().timeIntervalSince(C.ultimaTrimitere) < 60 { return }
+            C.ultimaTrimitere = Date()
+            let js = "fetch('/api/push/ios-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'}," +
+                "body:JSON.stringify({token:'\(t)',mediu:'\(Notificari.shared.mediu)',email:(function(){try{return localStorage.getItem('pa_push_email')||''}catch(e){return ''}})()})}).catch(function(){})"
+            w.evaluateJavaScript(js, completionHandler: nil)
+        }
+
+        func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+            let cale = w.url?.path ?? ""
+            let dupaLogin = ["/auth", "/login", "/cont"].contains { ultimaCale.hasPrefix($0) } && !cale.hasPrefix("/auth")
+            ultimaCale = cale
+            trimiteToken(forta: dupaLogin)
         }
 
         // iOS a eliberat procesul paginii (memorie, mai multe tab-uri web): altfel tab-ul rămâne alb

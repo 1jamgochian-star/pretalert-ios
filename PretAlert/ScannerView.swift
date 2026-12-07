@@ -1,14 +1,35 @@
 import SwiftUI
 import VisionKit
+import AVFoundation
 
 /// În magazinul fizic: codul de bare de pe cutie → /produs-ean/<ean> (istoric + unde e mai ieftin).
 struct ScannerView: View {
     @EnvironmentObject var nav: Navigare
+    @Environment(\.openURL) private var openURL
     @State private var activ = false
     @State private var cod = ""
+    @State private var acces = AVCaptureDevice.authorizationStatus(for: .video)
 
-    private var cameraOK: Bool {
-        DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+    // 12-04 (audit): `isAvailable` e false si INAINTE de prima intrebare de permisiune => la prima deschidere
+    // aparea „Camera nu e disponibilă” si permisiunea nu se cerea niciodata. Permisiunea o cerem noi, la buton.
+    private var suportat: Bool { DataScannerViewController.isSupported }
+    private var refuzat: Bool { acces == .denied || acces == .restricted }
+
+    private func porneste() {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            acces = .authorized
+            activ = DataScannerViewController.isAvailable
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { ok in
+                DispatchQueue.main.async {
+                    acces = AVCaptureDevice.authorizationStatus(for: .video)
+                    activ = ok && DataScannerViewController.isAvailable
+                }
+            }
+        default:
+            acces = AVCaptureDevice.authorizationStatus(for: .video)
+        }
     }
 
     var body: some View {
@@ -19,27 +40,36 @@ struct ScannerView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if cameraOK {
-                        if activ {
-                            Scanner { ean in
-                                activ = false
-                                deschide(ean)
-                            }
-                            .frame(height: 380)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                        } else {
-                            Button {
-                                activ = true
-                            } label: {
-                                Label("Pornește camera", systemImage: "barcode.viewfinder").frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.orange)
-                            .controlSize(.large)
-                        }
-                    } else {
-                        ContentUnavailableView("Camera nu e disponibilă", systemImage: "camera",
+                    if !suportat {
+                        ContentUnavailableView("Scanarea nu merge pe acest telefon", systemImage: "camera",
                                                description: Text("Poți scrie codul de bare mai jos."))
+                    } else if refuzat {
+                        ContentUnavailableView("Aplicația nu are acces la cameră", systemImage: "camera",
+                                               description: Text("Permite accesul la cameră din Setări ca să scanezi codurile de bare."))
+                        Button {
+                            if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
+                        } label: {
+                            Label("Deschide Setările", systemImage: "gear").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                        .controlSize(.large)
+                    } else if activ {
+                        Scanner { ean in
+                            activ = false
+                            deschide(ean)
+                        }
+                        .frame(height: 380)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                    } else {
+                        Button {
+                            porneste()
+                        } label: {
+                            Label("Pornește camera", systemImage: "barcode.viewfinder").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                        .controlSize(.large)
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Sau scrie codul (cifrele de sub bare)").font(.footnote.bold())
@@ -56,6 +86,10 @@ struct ScannerView: View {
                 .padding()
             }
             .navigationTitle("Scanează")
+            // revenit din Setari dupa ce a permis camera: starea se reciteste
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                acces = AVCaptureDevice.authorizationStatus(for: .video)
+            }
         }
     }
 
