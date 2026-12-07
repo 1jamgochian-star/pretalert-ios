@@ -13,10 +13,22 @@ struct PretAlertApp: App {
     @Published var tab: String = UserDefaults.standard.string(forKey: "tab") ?? "acasa"
     @Published var siteURL: URL? = UserDefaults.standard.string(forKey: "site").flatMap { URL(string: $0) }
 
+    /// Crește la fiecare cerere de navigare: SiteWeb reîncarcă și când URL-ul e același ca data trecută.
+    @Published var cerere = 0
+
     func deschideSite(_ s: String?) {
         guard let s, let u = URL(string: s) else { return }
         siteURL = u
+        cerere += 1
         tab = "acasa"
+    }
+
+    /// 12-07: atingerea tabului pe care ești deja (Acasă pe o pagină de produs) nu făcea nimic ⇒ pagina principală.
+    var selectie: Binding<String> {
+        Binding(get: { self.tab }, set: { nou in
+            if nou == self.tab && nou == "acasa" { self.deschideSite(API.site + "/?source=ios") }
+            self.tab = nou
+        })
     }
 }
 
@@ -24,7 +36,7 @@ struct Radacina: View {
     @StateObject private var nav = Navigare()
 
     var body: some View {
-        TabView(selection: $nav.tab) {
+        TabView(selection: nav.selectie) {
             SiteTab()
                 .tabItem { Label("Acasă", systemImage: "house") }.tag("acasa")
             MagazineView()

@@ -5,7 +5,7 @@ struct SiteTab: View {
     @EnvironmentObject var nav: Navigare
 
     var body: some View {
-        SiteWeb(url: nav.siteURL ?? URL(string: API.site + "/?source=ios")!)
+        SiteWeb(url: nav.siteURL ?? URL(string: API.site + "/?source=ios")!, cerere: nav.cerere)
             .background(Color(red: 0.04, green: 0.05, blue: 0.10).ignoresSafeArea(edges: .top))  // fundalul site-ului sub ceas
     }
 }
@@ -15,6 +15,7 @@ struct SiteTab: View {
 struct SiteWeb: UIViewRepresentable {
     let url: URL
     var laCreare: ((WKWebView) -> Void)? = nil   // foaia din browserul de magazin: butonul „înapoi”
+    var cerere = 0                               // Navigare.cerere: aceeași adresă cerută din nou ⇒ se reîncarcă
 
     func makeCoordinator() -> C { C() }
 
@@ -72,14 +73,16 @@ struct SiteWeb: UIViewRepresentable {
     }
 
     func updateUIView(_ w: WKWebView, context: Context) {
-        if context.coordinator.ultim != url {
+        if context.coordinator.ultim != url || context.coordinator.ultimaCerere != cerere {
             context.coordinator.ultim = url
+            context.coordinator.ultimaCerere = cerere
             w.load(SiteWeb.cerere(url))
         }
     }
 
     @MainActor final class C: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         var ultim: URL?
+        var ultimaCerere = 0
         weak var web: WKWebView?
 
         func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
