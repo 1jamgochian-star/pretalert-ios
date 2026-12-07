@@ -58,8 +58,10 @@ struct SiteWeb: UIViewRepresentable {
         // cookie-ul aplicației ÎNAINTE de prima cerere (regula geo Cloudflare îl caută; serverul îl pune și el la ?source=ios)
         let props: [HTTPCookiePropertyKey: Any] = [.name: "pa_app", .value: "1", .domain: ".pretalert.ro", .path: "/",
                                                    .secure: "TRUE", .expires: Date().addingTimeInterval(365 * 86400)]
+        let co = context.coordinator
         if let c = HTTPCookie(properties: props) {
-            cfg.websiteDataStore.httpCookieStore.setCookie(c) { w.load(SiteWeb.cerere(url)) }
+            // ultimul URL cerut (ex. notificare atinsa la pornire la rece, ajunsa intre timp in updateUIView), nu cel initial
+            cfg.websiteDataStore.httpCookieStore.setCookie(c) { w.load(SiteWeb.cerere(co.ultim ?? url)) }
         } else {
             w.load(SiteWeb.cerere(url))
         }
@@ -109,7 +111,7 @@ struct SiteWeb: UIViewRepresentable {
             super.init()
             // tokenul vine asincron după permisiune ⇒ îl trimitem imediat ce apare (legat de contul din pagină)
             abonament = Notificari.shared.$token.compactMap { $0 }.removeDuplicates()
-                .sink { [weak self] _ in self?.trimiteToken(forta: true) }
+                .sink { [weak self] t in self?.trimiteToken(t, forta: true) }   // @Published emite in willSet: folosim valoarea primita
         }
 
         private func raspunsPush(_ v: String) {
@@ -118,8 +120,8 @@ struct SiteWeb: UIViewRepresentable {
 
         /// Trimite tokenul APNs la /api/push/ios-token din pagină (cookie-ul de sesiune ⇒ legat de cont).
         /// Cel mult o dată pe minut, dar imediat după login (pagina de dinainte era /auth, /login sau /cont).
-        private func trimiteToken(forta: Bool) {
-            guard let w = web, let t = Notificari.shared.token,
+        private func trimiteToken(_ tok: String? = nil, forta: Bool) {
+            guard let w = web, let t = tok ?? Notificari.shared.token,
                   w.url?.host?.hasSuffix("pretalert.ro") == true else { return }
             if !forta && Date().timeIntervalSince(C.ultimaTrimitere) < 60 { return }
             C.ultimaTrimitere = Date()
