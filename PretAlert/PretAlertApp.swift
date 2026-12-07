@@ -16,6 +16,9 @@ struct PretAlertApp: App {
     /// Crește la fiecare cerere de navigare: SiteWeb reîncarcă și când URL-ul e același ca data trecută.
     @Published var cerere = 0
 
+    /// Paginile deschise în tab-ul „Mai mult” (atingerea din nou a tab-ului revine la listă).
+    @Published var caleMaiMult = NavigationPath()
+
     func deschideSite(_ s: String?) {
         guard let s, let u = URL(string: s) else { return }
         siteURL = u
@@ -27,6 +30,7 @@ struct PretAlertApp: App {
     var selectie: Binding<String> {
         Binding(get: { self.tab }, set: { nou in
             if nou == self.tab && nou == "acasa" { self.deschideSite(API.site + "/?source=ios") }
+            if nou == self.tab && nou == "mai" { self.caleMaiMult = NavigationPath() }
             self.tab = nou
         })
     }
@@ -37,12 +41,17 @@ struct Radacina: View {
 
     var body: some View {
         TabView(selection: nav.selectie) {
+            // 12-07: 5 butoane, ca bara aplicației Android (Acasă/Oferte/…/Mai mult) + funcțiile native
             SiteTab()
                 .tabItem { Label("Acasă", systemImage: "house") }.tag("acasa")
-            MagazineView()
-                .tabItem { Label("Magazine", systemImage: "bag") }.tag("magazine")
+            OferteTab()
+                .tabItem { Label("Oferte", systemImage: "bolt") }.tag("oferte")
             ScannerView()
                 .tabItem { Label("Scanează", systemImage: "barcode.viewfinder") }.tag("scaneaza")
+            MagazineView()
+                .tabItem { Label("Magazine", systemImage: "bag") }.tag("magazine")
+            MaiMultView()
+                .tabItem { Label("Mai mult", systemImage: "ellipsis") }.tag("mai")
         }
         .tint(Color(hex: "#F97316"))
         .environmentObject(nav)
