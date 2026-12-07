@@ -98,10 +98,9 @@ struct MagazinBrowser: View {
         }
         .animation(.snappy, value: st.info?.url)
         .sheet(item: $pagina) { p in
-            PaginaPAFoaie(url: p.url) { u in   // „Acasă”: închide browserul magazinului, pagina se vede cu taburile
-                pagina = nil
+            PaginaPAFoaie(url: p.url) { u in   // „Acasă”: închide browserul magazinului (ia și foaia), pagina se vede cu taburile
                 dismiss()
-                nav.deschideSite(u.absoluteString)
+                DispatchQueue.main.async { nav.deschideSite(u.absoluteString) }
             }
         }
     }
@@ -122,7 +121,10 @@ struct PaginaPAFoaie: View {
                 Button("Închide") { dismiss() }.bold()
                 Button { web?.goBack() } label: { Image(systemName: "chevron.left") }
                 Spacer()
-                Button { acasa(web?.url ?? url) } label: { Label("Acasă", systemImage: "house") }
+                Button {   // dacă foaia a ajuns pe un magazin, Acasă deschide pagina noastră de pornire
+                    let cur = web?.url
+                    acasa(cur?.host?.hasSuffix("pretalert.ro") == true ? cur! : url)
+                } label: { Label("Acasă", systemImage: "house") }
             }
             .padding(.horizontal)
             .padding(.vertical, 10)
