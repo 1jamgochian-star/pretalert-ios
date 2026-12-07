@@ -68,8 +68,13 @@ import UserNotifications
                                             withCompletionHandler h: @escaping () -> Void) {
         let cale = r.notification.request.content.userInfo["url"] as? String
         Task { @MainActor in
-            if let cale, cale.hasPrefix("/") {
-                let u = API.site + cale
+            // alerta principala trimite https://pretalert.ro/r/alerta/<token>, alerte_alt_magazin o cale /produs/...
+            let u: String? = cale.flatMap { c in
+                if c.hasPrefix("/") { return API.site + c }
+                if let h = URL(string: c)?.host, h == "pretalert.ro" || h.hasSuffix(".pretalert.ro") { return c }
+                return nil
+            }
+            if let u {
                 if let d = self.deschide { d(u) } else { self.deDeschis = u }
             }
             h()
