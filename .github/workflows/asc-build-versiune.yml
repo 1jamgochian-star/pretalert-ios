@@ -1,0 +1,29 @@
+name: asc-build-versiune
+# Pune un build pe versiunea din App Store (în locul celui vechi). NU trimite la recenzie.
+# Manual: Actions → asc-build-versiune → numărul build-ului (+ versiunea, implicit 1.0).
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Numărul build-ului"
+        required: true
+      versiune:
+        description: "Versiunea din App Store"
+        required: false
+        default: "1.0"
+
+jobs:
+  seteaza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet "pyjwt[crypto]"
+      - name: Build → versiunea App Store
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD: ${{ inputs.build }}
+          VERSIUNE: ${{ inputs.versiune }}
+        run: cd scripts && python3 asc_build_versiune.py "$BUILD" "$VERSIUNE"
