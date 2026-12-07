@@ -1,0 +1,37 @@
+name: testflight-distribuie
+# Pune un build deja urcat la testerii din TestFlight (toate grupurile beta + Beta App Review la cele externe).
+# Rulează singur la sfârșitul release-testflight; manual: Actions → testflight-distribuie → numărul build-ului.
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Numărul build-ului (gol = ultimul urcat)"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      build:
+        type: string
+        required: false
+        default: ""
+    secrets:
+      ASC_KEY_ID:
+        required: true
+      ASC_ISSUER_ID:
+        required: true
+      ASC_KEY_P8:
+        required: true
+
+jobs:
+  distribuie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet "pyjwt[crypto]"
+      - name: Build → grupurile TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 scripts/testflight_distribuie.py "${{ inputs.build }}"

@@ -81,3 +81,14 @@ jobs:
           path: |
             archive.log
             export.log
+
+  # 12-07: build-ul urcat nu ajungea singur la testeri (Build 4 invizibil în TestFlight după 40 min)
+  distribuie:
+    needs: testflight
+    uses: ./.github/workflows/testflight-distribuie.yml
+    with:
+      build: ${{ github.run_number }}
+    secrets:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
