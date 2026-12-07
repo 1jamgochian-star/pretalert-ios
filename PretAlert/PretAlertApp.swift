@@ -18,6 +18,7 @@ struct PretAlertApp: App {
 
     /// Paginile deschise în tab-ul „Mai mult” (atingerea din nou a tab-ului revine la listă).
     @Published var caleMaiMult = NavigationPath()
+    @Published var cerereOferte = 0   // re-tap pe „Oferte” ⇒ /hot-deals de la început
 
     func deschideSite(_ s: String?) {
         guard let s, let u = URL(string: s) else { return }
@@ -31,6 +32,7 @@ struct PretAlertApp: App {
         Binding(get: { self.tab }, set: { nou in
             if nou == self.tab && nou == "acasa" { self.deschideSite(API.site + "/?source=ios") }
             if nou == self.tab && nou == "mai" { self.caleMaiMult = NavigationPath() }
+            if nou == self.tab && nou == "oferte" { self.cerereOferte += 1 }
             self.tab = nou
         })
     }

@@ -2,8 +2,10 @@ import SwiftUI
 
 /// Tab-ul „Oferte”: /hot-deals într-un WKWebView separat (își păstrează pagina când schimbi tab-ul).
 struct OferteTab: View {
+    @EnvironmentObject var nav: Navigare
+
     var body: some View {
-        SiteWeb(url: URL(string: API.site + "/hot-deals?source=ios")!)
+        SiteWeb(url: URL(string: API.site + "/hot-deals?source=ios")!, cerere: nav.cerereOferte)
             .background(Color(red: 0.04, green: 0.05, blue: 0.10).ignoresSafeArea(edges: .top))
     }
 }

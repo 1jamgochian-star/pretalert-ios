@@ -91,6 +91,9 @@ struct SiteWeb: UIViewRepresentable {
             Autentificare.shared.apple { [weak self] r in self?.web?.load(r) }
         }
 
+        // iOS a eliberat procesul paginii (memorie, mai multe tab-uri web): altfel tab-ul rămâne alb
+        func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
+
         @objc func reincarca(_ rc: UIRefreshControl) {
             web?.reload()
             rc.endRefreshing()
