@@ -14,6 +14,7 @@ struct SiteTab: View {
 /// (același WKWebsiteDataStore.default).
 struct SiteWeb: UIViewRepresentable {
     let url: URL
+    var laCreare: ((WKWebView) -> Void)? = nil   // foaia din browserul de magazin: butonul „înapoi”
 
     func makeCoordinator() -> C { C() }
 
@@ -50,6 +51,7 @@ struct SiteWeb: UIViewRepresentable {
         w.scrollView.refreshControl = rc
         context.coordinator.web = w
         context.coordinator.ultim = url
+        laCreare?(w)
         // cookie-ul aplicației ÎNAINTE de prima cerere (regula geo Cloudflare îl caută; serverul îl pune și el la ?source=ios)
         let props: [HTTPCookiePropertyKey: Any] = [.name: "pa_app", .value: "1", .domain: ".pretalert.ro", .path: "/",
                                                    .secure: "TRUE", .expires: Date().addingTimeInterval(365 * 86400)]

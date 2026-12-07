@@ -98,8 +98,37 @@ struct MagazinBrowser: View {
         }
         .animation(.snappy, value: st.info?.url)
         .sheet(item: $pagina) { p in
-            SiteWeb(url: p.url)
+            PaginaPAFoaie(url: p.url) { u in   // „Acasă”: închide browserul magazinului, pagina se vede cu taburile
+                pagina = nil
+                dismiss()
+                nav.deschideSite(u.absoluteString)
+            }
         }
+    }
+    @EnvironmentObject private var nav: Navigare
+}
+
+/// Pagina pretalert.ro peste browserul de magazin (istoric, alertă). Site-ul își ascunde bara de jos în aplicație
+/// (taburile native o înlocuiesc), dar foaia acoperă taburile ⇒ fără bara asta omul rămânea fără ieșire (12-07).
+struct PaginaPAFoaie: View {
+    let url: URL
+    let acasa: (URL) -> Void
+    @State private var web: WKWebView?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 18) {
+                Button("Închide") { dismiss() }.bold()
+                Button { web?.goBack() } label: { Image(systemName: "chevron.left") }
+                Spacer()
+                Button { acasa(web?.url ?? url) } label: { Label("Acasă", systemImage: "house") }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 10)
+            SiteWeb(url: url, laCreare: { w in DispatchQueue.main.async { web = w } })
+        }
+        .tint(Color(hex: "#F97316"))
     }
 }
 
