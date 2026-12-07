@@ -98,6 +98,8 @@ struct SiteWeb: UIViewRepresentable {
                 Notificari.shared.stare { [weak self] v in self?.raspunsPush(v) }
             case "push":
                 Notificari.shared.cere { [weak self] v in self?.raspunsPush(v) }
+            case "push-opreste":   // „Dezactivează” din /profil: permisiunea nu se retrage din cod ⇒ ștergem tokenul de pe server
+                stergeToken()
             default:
                 break
             }
@@ -121,13 +123,26 @@ struct SiteWeb: UIViewRepresentable {
         /// Trimite tokenul APNs la /api/push/ios-token din pagină (cookie-ul de sesiune ⇒ legat de cont).
         /// Cel mult o dată pe minut, dar imediat după login (pagina de dinainte era /auth, /login sau /cont).
         private func trimiteToken(_ tok: String? = nil, forta: Bool) {
-            guard let w = web, let t = tok ?? Notificari.shared.token,
-                  w.url?.host?.hasSuffix("pretalert.ro") == true else { return }
+            guard let w = web, let t = tok ?? Notificari.shared.token, C.ePretAlert(w.url) else { return }
             if !forta && Date().timeIntervalSince(C.ultimaTrimitere) < 60 { return }
             C.ultimaTrimitere = Date()
             let js = "fetch('/api/push/ios-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'}," +
                 "body:JSON.stringify({token:'\(t)',mediu:'\(Notificari.shared.mediu)',email:(function(){try{return localStorage.getItem('pa_push_email')||''}catch(e){return ''}})()})}).catch(function(){})"
             w.evaluateJavaScript(js, completionHandler: nil)
+        }
+
+        /// doar pretalert.ro și subdomeniile lui (nu „evilpretalert.ro”)
+        static func ePretAlert(_ u: URL?) -> Bool {
+            guard let h = u?.host else { return false }
+            return h == "pretalert.ro" || h.hasSuffix(".pretalert.ro")
+        }
+
+        private func stergeToken() {
+            guard let w = web, let t = Notificari.shared.token, C.ePretAlert(w.url) else { return raspunsPush("oprit") }
+            let js = "fetch('/api/push/ios-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'}," +
+                "body:JSON.stringify({token:'\(t)',sterge:1})}).catch(function(){})"
+            w.evaluateJavaScript(js, completionHandler: nil)
+            raspunsPush("oprit")
         }
 
         func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
