@@ -11,6 +11,10 @@ on:
         description: "Versiunea din App Store"
         required: false
         default: "1.0"
+      note:
+        description: "Scrie și notele pentru recenzor din store/REVIEW_NOTES_2.1.md"
+        type: boolean
+        default: false
 
 jobs:
   seteaza:
@@ -27,3 +31,11 @@ jobs:
           BUILD: ${{ inputs.build }}
           VERSIUNE: ${{ inputs.versiune }}
         run: cd scripts && python3 asc_build_versiune.py "$BUILD" "$VERSIUNE"
+      - name: Notele pentru recenzor
+        if: ${{ inputs.note }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          VERSIUNE: ${{ inputs.versiune }}
+        run: cd scripts && python3 asc_note_recenzie.py "$VERSIUNE"
