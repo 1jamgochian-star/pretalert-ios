@@ -52,6 +52,7 @@ struct SiteWeb: UIViewRepresentable {
         w.scrollView.refreshControl = rc
         context.coordinator.web = w
         context.coordinator.ultim = url
+        context.coordinator.ultimaCerere = cerere   // altfel primul updateUIView reîncarcă (fără cookie-ul pa_app)
         laCreare?(w)
         // cookie-ul aplicației ÎNAINTE de prima cerere (regula geo Cloudflare îl caută; serverul îl pune și el la ?source=ios)
         let props: [HTTPCookiePropertyKey: Any] = [.name: "pa_app", .value: "1", .domain: ".pretalert.ro", .path: "/",
