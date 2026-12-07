@@ -43,12 +43,14 @@ def cere(metoda, cale, corp=None, ok_cod=(200, 201, 204)):
         if e.code not in ok_cod:
             return e.code, {'eroare': txt[:600]}
         return e.code, {}
+    except (urllib.error.URLError, TimeoutError, OSError) as e:   # o cadere de retea nu opreste bucla de 40 min
+        return 0, {'eroare': str(e)[:200]}
 
 
 def main():
     nr = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else None
     _, d = cere('GET', f'/apps?filter[bundleId]={BUNDLE}')
-    app = d['data'][0]['id']
+    app = next(a['id'] for a in d['data'] if a['attributes'].get('bundleId') == BUNDLE)
     filtru = f'&filter[version]={nr}' if nr else ''
     build = None
     for _ in range(80):                      # 80 × 30 s = 40 min
@@ -77,14 +79,18 @@ def main():
     grupuri = d.get('data') or []
     if not grupuri:
         sys.exit('aplicația nu are niciun grup de testare în TestFlight')
-    externe = False
+    externe = esec = False
     for g in grupuri:
         a = g['attributes']
-        _, t = cere('GET', f"/betaGroups/{g['id']}/betaTesters?limit=200&fields[betaTesters]=state")
+        _, t = cere('GET', f"/betaGroups/{g['id']}/betaTesters?limit=50")
+        if a.get('isInternalGroup') and a.get('hasAccessToAllBuilds'):
+            print(f"grup „{a['name']}” (intern, primește automat toate build-urile)", flush=True)
+            continue
         cod, r = cere('POST', f"/betaGroups/{g['id']}/relationships/builds",
                       {'data': [{'type': 'builds', 'id': bid}]}, ok_cod=(204, 409))
         print(f"grup „{a['name']}” ({'intern' if a.get('isInternalGroup') else 'extern'}, "
               f"{len(t.get('data') or [])} testeri): build adăugat -> {cod} {r.get('eroare', '')}", flush=True)
+        esec = esec or cod not in (204, 409)
         externe = externe or not a.get('isInternalGroup')
     if externe:
         cod, r = cere('POST', '/betaAppReviewSubmissions',
@@ -92,6 +98,9 @@ def main():
                                 'relationships': {'build': {'data': {'type': 'builds', 'id': bid}}}}},
                       ok_cod=(201, 409))
         print('Beta App Review (grupuri externe):', cod, r.get('eroare', '') or 'trimis / deja trimis')
+        esec = esec or cod not in (201, 409)
+    if esec:
+        sys.exit('cel putin un pas a esuat (vezi mai sus) — testerii NU vad build-ul')
 
 
 if __name__ == '__main__':

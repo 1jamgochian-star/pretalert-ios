@@ -87,7 +87,7 @@ jobs:
     needs: testflight
     uses: ./.github/workflows/testflight-distribuie.yml
     with:
-      build: ${{ github.run_number }}
+      build: "${{ github.run_number }}"
     secrets:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
