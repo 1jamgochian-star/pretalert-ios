@@ -5,7 +5,7 @@ Se lipește în App Store Connect → App Review Information → Notes, apoi Res
 ---
 
 1. SCREEN RECORDING
-The attached recording was captured on a physical iPhone running the latest iOS. It starts with launching the app and shows the typical flow: Home → "Magazine" (in-app store browser) → opening a product page → the native price-history panel → "Scanează" (barcode scanner) → optional Sign in with Apple → Profile → account deletion.
+The attached recording was captured on a physical iPhone, using build 5. It starts with launching the app and shows the typical flow: Home → "Magazine" (in-app store browser: Altex) → opening a product → the native price-history panel → optional Sign in with Apple → searching a product and setting a price alert → "Scanează" (barcode scanner, two products) → Profile → account deletion.
 The app has no user-generated content, no paid content and no In-App Purchases.
 
 2. PURPOSE AND TARGET AUDIENCE
