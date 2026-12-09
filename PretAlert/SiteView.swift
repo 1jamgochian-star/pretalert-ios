@@ -124,6 +124,9 @@ struct SiteWeb: UIViewRepresentable {
         /// Cel mult o dată pe minut, dar imediat după login (pagina de dinainte era /auth, /login sau /cont).
         private func trimiteToken(_ tok: String? = nil, forta: Bool) {
             guard let w = web, let t = tok ?? Notificari.shared.token, C.ePretAlert(w.url) else { return }
+            // 12-09: pagina încă se încarcă (token venit din întrebarea de la pornire) ⇒ fetch-ul ar rula în documentul
+            // care se închide și s-ar anula; nu marcăm trimiterea, o face didFinish
+            if w.isLoading { return }
             if !forta && Date().timeIntervalSince(C.ultimaTrimitere) < 60 { return }
             C.ultimaTrimitere = Date()
             let js = "fetch('/api/push/ios-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'}," +
