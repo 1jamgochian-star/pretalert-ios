@@ -18,6 +18,14 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Cel mai nou Xcode stabil (SDK iOS 27+, altfel Apple trimite ITMS-90725)
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta' | sort -V | tail -1)
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version); echo "SDK iOS $SDK"
+          test "${SDK%%.*}" -ge 27 || { echo "::error::SDK iOS $SDK < 27 pe runner — Apple il respinge din aprilie 2027"; exit 1; }
       - name: Xcode
         run: |
           xcodebuild -version
