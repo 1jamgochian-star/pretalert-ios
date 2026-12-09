@@ -7,6 +7,10 @@ on:
         description: "Capturi App Store (iPhone Pro Max 6,9 inch, fără banner cookies)"
         type: boolean
         default: false
+      ipad:
+        description: "Pe iPad Pro 13 inch (capturi App Store iPad)"
+        type: boolean
+        default: false
 
 jobs:
   sim:
@@ -31,7 +35,10 @@ jobs:
           import json,sys
           d=json.load(sys.stdin)['devices']
           pm='${{ inputs.store }}'=='true'
-          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and (('Pro Max' in x['name'])==pm)]
+          if '${{ inputs.ipad }}'=='true':
+              c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPad Pro') and '13' in x['name']]
+          else:
+              c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and (('Pro Max' in x['name'])==pm)]
           print(c[-1]['udid'])")
           echo "device $DEV"
           xcrun simctl boot "$DEV"
