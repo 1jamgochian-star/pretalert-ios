@@ -98,3 +98,55 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         print("[push] înregistrare eșuată: \(e.localizedDescription)")
     }
 }
+
+/// 12-09 (user): permisiunea se cerea doar din pagină (/profil, după alertă) ⇒ puțini o găseau.
+/// La prima deschidere arătăm un ecran nativ cu motivul, apoi întrebarea iOS. „Mai târziu” ⇒ încă o dată după 3 zile, apoi deloc
+/// (iOS arată întrebarea sistemului o singură dată; un „Nu” acolo se poate schimba doar din Setări).
+struct IntrebarePush: ViewModifier {
+    @AppStorage("pushIntrebari") private var intrebari = 0
+    @AppStorage("pushUltimaIntrebare") private var ultima = 0.0
+    @State private var arata = false
+
+    func body(content: Content) -> some View {
+        content
+            .task {
+                // capturile din CI pornesc cu -tab/-deschide/-panouDeschis: fără ecranul ăsta peste ele
+                let a = ProcessInfo.processInfo.arguments
+                guard !a.contains(where: { ["-tab", "-deschide", "-panouDeschis"].contains($0) }) else { return }
+                guard intrebari < 2, Date().timeIntervalSince1970 - ultima > 3 * 86400 else { return }
+                try? await Task.sleep(for: .seconds(2))   // întâi se vede aplicația, nu un ecran peste ecranul de pornire
+                Notificari.shared.stare { v in if v == "default" { arata = true } }
+            }
+            .sheet(isPresented: $arata) {
+                VStack(spacing: 18) {
+                    Image(systemName: "bell.badge.fill")
+                        .font(.system(size: 56)).foregroundStyle(Color(hex: "#F97316"))
+                        .padding(.top, 28)
+                    Text("Află primul când scade prețul")
+                        .font(.title2.bold()).multilineTextAlignment(.center)
+                    Text("Îți trimitem o notificare când produsul pe care îl urmărești ajunge la prețul dorit. Poți opri oricând din Setări.")
+                        .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Spacer(minLength: 8)
+                    Button {
+                        marcheaza()
+                        Notificari.shared.cere { _ in arata = false }
+                    } label: {
+                        Text("Activează notificările").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent).tint(Color(hex: "#F97316"))
+                    Button("Mai târziu") { marcheaza(); arata = false }
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 24).padding(.bottom, 16)
+                .presentationDetents([.medium])
+                .interactiveDismissDisabled(false)
+                .onDisappear { marcheaza() }
+            }
+    }
+
+    private func marcheaza() {
+        // o singură numărare pe afișare (butonul + onDisappear)
+        if Date().timeIntervalSince1970 - ultima > 60 { intrebari += 1 }
+        ultima = Date().timeIntervalSince1970
+    }
+}

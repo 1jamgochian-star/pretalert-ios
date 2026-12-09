@@ -60,6 +60,7 @@ struct Radacina: View {
         .tint(Color(hex: "#F97316"))
         .environmentObject(nav)
         .onAppear { Notificari.shared.deschide = { [weak nav] u in nav?.deschideSite(u) } }   // atingerea unei notificări
+        .modifier(IntrebarePush())   // 12-09: permisiunea push la prima deschidere (Notificari.swift)
     }
 }
 
