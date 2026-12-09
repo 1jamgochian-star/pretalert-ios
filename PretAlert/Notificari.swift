@@ -100,7 +100,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 /// 12-09 (user): permisiunea se cerea doar din pagină (/profil, după alertă) ⇒ puțini o găseau.
-/// La prima deschidere arătăm un ecran nativ cu motivul, apoi întrebarea iOS. „Mai târziu” ⇒ încă o dată după 3 zile, apoi deloc
+/// La prima deschidere arătăm un ecran nativ cu motivul, apoi întrebarea iOS. închis fără răspuns ⇒ încă o dată după 3 zile, apoi deloc
 /// (iOS arată întrebarea sistemului o singură dată; un „Nu” acolo se poate schimba doar din Setări).
 struct IntrebarePush: ViewModifier {
     @AppStorage("pushIntrebari") private var intrebari = 0
@@ -118,28 +118,31 @@ struct IntrebarePush: ViewModifier {
                 Notificari.shared.stare { v in if v == "default" { arata = true } }
             }
             .sheet(isPresented: $arata) {
-                VStack(spacing: 18) {
-                    Image(systemName: "bell.badge.fill")
-                        .font(.system(size: 56)).foregroundStyle(Color(hex: "#F97316"))
-                        .padding(.top, 28)
-                    Text("Află primul când scade prețul")
-                        .font(.title2.bold()).multilineTextAlignment(.center)
-                    Text("Îți trimitem o notificare când produsul pe care îl urmărești ajunge la prețul dorit. Poți opri oricând din Setări.")
-                        .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Spacer(minLength: 8)
+                // Apple 5.1.1: ecranul dinaintea întrebării iOS NU are buton de ieșire („Mai târziu”) ⇒ un singur „Continuă”;
+                // refuzul se face în întrebarea iOS. Swipe-ul în jos rămâne (închis fără răspuns ⇒ încă o dată după 3 zile).
+                ScrollView {
+                    VStack(spacing: 18) {
+                        Image(systemName: "bell.badge.fill")
+                            .font(.system(size: 56)).foregroundStyle(Color(hex: "#F97316"))
+                            .padding(.top, 28)
+                        Text("Află primul când scade prețul")
+                            .font(.title2.bold()).multilineTextAlignment(.center)
+                        Text("Îți trimitem o notificare când produsul pe care îl urmărești ajunge la prețul dorit. Poți opri oricând din Setări.")
+                            .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, 24)
+                }
+                .safeAreaInset(edge: .bottom) {
                     Button {
                         marcheaza()
                         Notificari.shared.cere { _ in arata = false }
                     } label: {
-                        Text("Activează notificările").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                        Text("Continuă").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
                     .buttonStyle(.borderedProminent).tint(Color(hex: "#F97316"))
-                    Button("Mai târziu") { marcheaza(); arata = false }
-                        .foregroundStyle(.secondary)
+                    .padding(.horizontal, 24).padding(.bottom, 16)
                 }
-                .padding(.horizontal, 24).padding(.bottom, 16)
-                .presentationDetents([.medium])
-                .interactiveDismissDisabled(false)
+                .presentationDetents([.medium, .large])
                 .onDisappear { marcheaza() }
             }
     }
