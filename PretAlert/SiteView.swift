@@ -43,6 +43,10 @@ struct SiteWeb: UIViewRepresentable {
             cfg.userContentController.addUserScript(WKUserScript(
                 source: "try{localStorage.setItem('cookieConsent','rejected')}catch(e){}",
                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            // mesajul rotativ „Țepel simte …” nu se mai stinge in captura (iesea „Țepel simte” gol)
+            cfg.userContentController.addUserScript(WKUserScript(
+                source: "var s=document.createElement('style');s.textContent='.tp-em.tp-out{opacity:1!important;transform:none!important}';document.head.appendChild(s)",
+                injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.allowsBackForwardNavigationGestures = true
