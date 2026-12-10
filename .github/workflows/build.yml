@@ -60,7 +60,7 @@ jobs:
           xcrun simctl launch "$DEV" ro.pretalert.app -tab acasa;      shot 1_acasa 15
           xcrun simctl launch "$DEV" ro.pretalert.app -tab magazine;   shot 2_magazine 10
           xcrun simctl launch "$DEV" ro.pretalert.app -tab magazine -panouDeschis YES \
-            -deschide "https://altex.ro/laptop-asus-zenbook-s-16-oled-um5606ga-sr629x-amd-ryzen-ai-9-465-pana-la-5ghz-16-3k-touch-24gb-ssd-1tb-amd-radeon-880m-graphics-windows-11-pro-scandinavian-white/cpd/UM5606GASR629X/"
+            -deschide "https://altex.ro/telefon-apple-iphone-17-5g-256gb-sage/cpd/MG6N4ZDA/"
           shot 3_produs_altex 25
           xcrun simctl launch "$DEV" ro.pretalert.app -tab scaneaza;   shot 4_scaneaza 6
           xcrun simctl launch "$DEV" ro.pretalert.app -tab acasa -site "https://pretalert.ro/auth?tab=login"; shot 5_cont 12
