@@ -1,0 +1,22 @@
+name: asc-subtitlu
+# Pune subtitlul din App Store (≤30 caractere) pe App Info-ul editabil. NU trimite la recenzie.
+on:
+  workflow_dispatch:
+    inputs:
+      subtitlu:
+        description: "Subtitlul (max 30 caractere)"
+        required: true
+
+jobs:
+  seteaza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet "pyjwt[crypto]"
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          SUBTITLU: ${{ inputs.subtitlu }}
+        run: cd scripts && python3 asc_subtitlu.py "$SUBTITLU"
