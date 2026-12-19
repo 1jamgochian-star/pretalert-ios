@@ -26,7 +26,8 @@ No login is required; every feature works without an account.
 - Authentication: Sign in with Apple; Google Sign-In (OAuth, via ASWebAuthenticationSession).
 - Cloudflare (CDN / network protection for pretalert.ro).
 - Apple VisionKit for barcode scanning — processed on the device, the image is never uploaded.
-- No payment processors, no advertising SDKs, no third-party analytics SDKs, no AI services inside the app.
+- Meta (Facebook) SDK, FacebookCore only, since version 1.4: measures app installs coming from our Meta ads. It is started ONLY after the user taps "Allow" in the App Tracking Transparency prompt (shown once, after the notifications question). If the user does not allow tracking, the SDK is not initialized and nothing is sent to Meta. Declared in App Privacy as Device ID used for tracking (third-party advertising).
+- No payment processors, no ad-serving SDKs, no other analytics SDKs, no AI services inside the app.
 - Revenue: some store links are affiliate links; the user pays nothing extra and the price shown is the store's own price.
 
 5. REGIONAL DIFFERENCES
