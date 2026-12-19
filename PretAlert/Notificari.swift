@@ -135,7 +135,7 @@ struct IntrebarePush: ViewModifier {
                 .safeAreaInset(edge: .bottom) {
                     Button {
                         marcheaza()
-                        Notificari.shared.cere { _ in arata = false }
+                        Notificari.shared.cere { _ in arata = false; Task { @MainActor in Masurare.cere() } }   // 12-19: apoi întrebarea Meta/ATT (Masurare.swift)
                     } label: {
                         Text("Continuă").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }

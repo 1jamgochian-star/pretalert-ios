@@ -61,6 +61,13 @@ struct Radacina: View {
         .environmentObject(nav)
         .onAppear { Notificari.shared.deschide = { [weak nav] u in nav?.deschideSite(u) } }   // atingerea unei notificări
         .modifier(IntrebarePush())   // 12-09: permisiunea push la prima deschidere (Notificari.swift)
+        .task {
+            // 12-19: măsurarea reclamelor Meta — pornește dacă există acord; altfel întreabă, dar doar după ce
+            // întrebarea de notificări a primit răspuns (altfel o pune IntrebarePush, după „Continuă”)
+            Masurare.laPornire()
+            try? await Task.sleep(for: .seconds(3))
+            Notificari.shared.stare { v in if v != "default" { Task { @MainActor in Masurare.cere() } } }
+        }
     }
 }
 
