@@ -14,7 +14,7 @@ on:
 
 jobs:
   sim:
-    runs-on: xcode-27
+    runs-on: macos-26   # 12-19: standard (gratuit), xcode-27 = runner mare, mereu platit
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
           sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
           SDK=$(xcrun --sdk iphoneos --show-sdk-version); echo "SDK iOS $SDK"
-          test "${SDK%%.*}" -ge 27 || { echo "::error::SDK iOS $SDK < 27 pe runner — Apple il respinge din aprilie 2027"; exit 1; }
+          test "${SDK%%.*}" -ge 26 || { echo "::error::SDK iOS $SDK < 26"; exit 1; }   # 27 obligatoriu abia din aprilie 2027
       - name: Xcode
         run: |
           xcodebuild -version
