@@ -6,13 +6,13 @@ options:
     iOS: "17.0"
 settings:
   base:
-    MARKETING_VERSION: "1.4"   # 12-19: + kitul Meta (Masurare.swift)
+    MARKETING_VERSION: "1.5"   # 12-20: kitul Meta 19.1.0, pornit și fără ATT (Masurare.swift)
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
 packages:
   Facebook:   # 12-19: kitul Meta (măsurarea instalărilor din reclame), doar FacebookCore
     url: https://github.com/facebook/facebook-ios-sdk
-    exactVersion: 18.1.1
+    exactVersion: 19.1.0
 targets:
   PretAlert:
     type: application
@@ -27,8 +27,8 @@ targets:
         FacebookAppID: "1383069573985321"
         FacebookClientToken: "63449da628faa0e6fdf0d3085fdaef15"
         FacebookDisplayName: "Preț Alert"
-        FacebookAutoLogAppEventsEnabled: false   # pornit în Masurare.swift doar după acordul ATT
-        FacebookAdvertiserIDCollectionEnabled: false
+        FacebookAutoLogAppEventsEnabled: false   # pornit în Masurare.swift la lansare
+        FacebookAdvertiserIDCollectionEnabled: false   # pornit în Masurare.swift doar după acordul ATT
         NSUserTrackingUsageDescription: "Ne ajută să știm care reclame Preț Alert aduc oameni în aplicație. Nu trimitem ce cauți sau ce produse vezi."
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: v9wttpbfk9.skadnetwork
